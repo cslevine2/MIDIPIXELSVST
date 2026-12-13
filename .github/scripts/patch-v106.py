@@ -164,41 +164,26 @@ once("test_view.cpp",
 # Add the runtime settings snapshot to TestView class.
 once("test_view.h","    std::wstring loadedPresetName_;\n",
 "    std::wstring loadedPresetName_;\n")
-# Draw the button instead of compiler date.
-once("test_view.cpp",
-"    const int quarter=referenceWidth/4;\n"
-"    RECT nameRect{8,footerTop,quarter,referenceHeight};\n"
-"    RECT versionRect{quarter,footerTop,quarter*2,referenceHeight};\n"
-"    RECT dateRect{quarter*2,footerTop,quarter*3,referenceHeight};\n"
-"    RECT authorRect{quarter*3,footerTop,referenceWidth-8,referenceHeight};\n"
-"\n"
-"    const std::string compilerDate=__DATE__;\n"
-"    char monthText[4]{};\n"
-"    int day=0,year=0;\n"
-"    std::sscanf(compilerDate.c_str(),\"%3s %d %d\",monthText,&day,&year);\n"
-"    const char* months[]={\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\",\"Jul\",\"Aug\",\"Sep\",\"Oct\",\"Nov\",\"Dec\"};\n"
-"    int month=0;\n"
-"    for(int i=0;i<12;++i) if(compilerDate.find(months[i])==0) month=i+1;\n"
-"    wchar_t dateText[16]{};\n"
-"    swprintf_s(dateText,L\"%04d %02d %02d\",year,month,day);\n"
-"\n"
-"    DrawTextW(dc,L\"MIDIPIXELSVST\",-1,&nameRect,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);\n"
-"    DrawTextW(dc,L\"v0.1.05\",-1,&versionRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);\n"
-"    DrawTextW(dc,dateText,-1,&dateRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);\n"
-"    DrawTextW(dc,L\"cslevine & IA\",-1,&authorRect,DT_RIGHT|DT_VCENTER|DT_SINGLELINE);",
-"    const int quarter=referenceWidth/4;\n"
-"    RECT nameRect{8,footerTop,quarter,referenceHeight};\n"
-"    RECT versionRect{quarter,footerTop,quarter*2,referenceHeight};\n"
-"    RECT presetRect{quarter*2,footerTop,quarter*3,referenceHeight};\n"
-"    RECT authorRect{quarter*3,footerTop,referenceWidth-8,referenceHeight};\n"
-"    DrawTextW(dc,L\"MIDIPIXELSVST\",-1,&nameRect,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);\n"
-"    DrawTextW(dc,L\"v0.1.06\",-1,&versionRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);\n"
-"    const wchar_t* presetLabel=L\"LOAD PRESET\";\n"
-"    RECT buttonRect=presetRect; InflateRect(&buttonRect,-5,-5);\n"
-"    HBRUSH buttonBrush=CreateSolidBrush(RGB(55,65,75)); FillRect(dc,&buttonRect,buttonBrush); DeleteObject(buttonBrush);\n"
-"    FrameRect(dc,&buttonRect,static_cast<HBRUSH>(GetStockObject(GRAY_BRUSH)));\n"
-"    DrawTextW(dc,presetLabel,-1,&buttonRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);\n"
-"    DrawTextW(dc,L\"cslevine & IA\",-1,&authorRect,DT_RIGHT|DT_VCENTER|DT_SINGLELINE);")
+# Draw the button instead of compiler date. Use stable boundaries rather than a whitespace-sensitive full-block anchor.
+src=read("test_view.cpp")
+a=src.find("    const int quarter=referenceWidth/4;")
+b=src.find("    SelectObject(dc,oldFont);",a)
+if a<0 or b<0: raise RuntimeError("test_view.cpp: footer drawing boundaries not found")
+b += len("    SelectObject(dc,oldFont);")
+footer="""    const int quarter=referenceWidth/4;
+    RECT nameRect{8,footerTop,quarter,referenceHeight};
+    RECT versionRect{quarter,footerTop,quarter*2,referenceHeight};
+    RECT presetRect{quarter*2,footerTop,quarter*3,referenceHeight};
+    RECT authorRect{quarter*3,footerTop,referenceWidth-8,referenceHeight};
+    DrawTextW(dc,L"MIDIPIXELSVST",-1,&nameRect,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
+    DrawTextW(dc,L"v0.1.06",-1,&versionRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+    RECT buttonRect=presetRect; InflateRect(&buttonRect,-5,-5);
+    HBRUSH buttonBrush=CreateSolidBrush(RGB(55,65,75)); FillRect(dc,&buttonRect,buttonBrush); DeleteObject(buttonBrush);
+    FrameRect(dc,&buttonRect,static_cast<HBRUSH>(GetStockObject(GRAY_BRUSH)));
+    DrawTextW(dc,L"LOAD PRESET",-1,&buttonRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+    DrawTextW(dc,L"cslevine & IA",-1,&authorRect,DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
+    SelectObject(dc,oldFont);"""
+write("test_view.cpp",src[:a]+footer+src[b:])
 # Draw click hit-testing in client coordinates using the reference aspect scaling already in use.
 once("test_view.cpp",
 "    if (message == WM_TIMER && wParam == kRefreshTimer) {\n"
