@@ -27,6 +27,9 @@ jobs:
           $entry = Join-Path $src "test_entry.cpp"
           $text = [IO.File]::ReadAllText($entry).Replace('"0.1.01"', '"0.1.03"')
           [IO.File]::WriteAllText($entry, $text, [Text.UTF8Encoding]::new($false))
+          $view = Join-Path $src "test_view.cpp"
+          $text = [IO.File]::ReadAllText($view).Replace('v0.1.02', 'v0.1.03')
+          [IO.File]::WriteAllText($view, $text, [Text.UTF8Encoding]::new($false))
       - name: Configure
         shell: pwsh
         run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
