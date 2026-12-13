@@ -8,6 +8,10 @@ def once(n,a,b):
     s=read(n); c=s.count(a)
     if c!=1: raise RuntimeError(f"{n}: expected one anchor, found {c}: {a[:90]!r}")
     write(n,s.replace(a,b))
+def all_occurrences(n,a,b):
+    s=read(n); c=s.count(a)
+    if c<1: raise RuntimeError(f"{n}: expected at least one anchor: {a[:90]!r}")
+    write(n,s.replace(a,b))
 
 # Apply the proven v0.1.04 patch first, preserving its 12-color persistence.
 exec(compile(Path(".github/scripts/patch-v104.py").read_text(encoding="utf-8"),
@@ -20,7 +24,7 @@ once("test_controller.cpp",
 
 # Advance all user-visible and bundle version identifiers from the v0.1.04 base.
 once("CMakeLists.txt", "VERSION 0.1.04", "VERSION 0.1.05")
-once("test_entry.cpp", '"0.1.04"', '"0.1.05"')
+all_occurrences("test_entry.cpp", '"0.1.04"', '"0.1.05"')
 once("test_view.cpp", 'L"v0.1.04"', 'L"v0.1.05"')
 
 # The 18 INI keys map to 16 integer values (two WH pairs) and five COLORREF values.
