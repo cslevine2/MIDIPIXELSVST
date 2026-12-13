@@ -121,23 +121,8 @@ once("test_view.cpp",
 "    s.appNameFontSize=std::clamp(iniInt(path,L\"FooterText\",L\"AppNameFontSize\",s.appNameFontSize),6,48);\n"
 "    s.appNameColor=iniColor(path,L\"FooterText\",L\"AppNameColor\",s.appNameColor);\n"
 "}")
-# State for per-window dynamic settings; these don't change the persistent host controller layout.
-once("test_view.h",
-"    std::array<int32, 5>& savedLayoutColors_;\n",
-"    std::array<int32, 5>& savedLayoutColors_;\n"
-"    std::array<int32, 5>& savedExtraColors_;\n"
-"    std::array<int32, 2>& savedExtraValues_;\n"
-"    Settings* unusedSettingsForwardDeclarationGuard_ = nullptr;\n")
-# Add members to class as plain runtime data (settings struct is local TU type, so store primitives directly).
-once("test_view.h",
-"    Settings* unusedSettingsForwardDeclarationGuard_ = nullptr;\n",
-"    std::array<int32, 5>& savedExtraColors_;\n"
-"    std::array<int32, 2>& savedExtraValues_;\n"
-"    int32 loadedVelocityMinimum_ = 20;\n"
-"    int32 loadedVelocityCurveMilli_ = 2000;\n"
-"    std::wstring loadedPresetName_;\n")
-# Header needs string include.
-once("test_view.h","#include <array>\n","#include <array>\n#include <string>\n")
+# Header needs string and Windows coordinate macros.
+once("test_view.h","#include <array>\n","#include <array>\n#include <string>\n#include <windowsx.h>")
 # Extend helpers/constructor
 once("test_view.cpp",
 "TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor,\n"
