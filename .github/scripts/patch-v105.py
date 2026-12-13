@@ -13,6 +13,16 @@ def once(n,a,b):
 exec(compile(Path(".github/scripts/patch-v104.py").read_text(encoding="utf-8"),
              ".github/scripts/patch-v104.py", "exec"))
 
+# Correct the v4 stream reader: the twelve v3 note colors still precede the new layout block.
+once("test_controller.cpp",
+     "saved.version == 3 && (saved.flags & 4) != 0",
+     "(saved.version == 3 || saved.version == 4) && (saved.flags & 4) != 0")
+
+# Advance all user-visible and bundle version identifiers from the v0.1.04 base.
+once("CMakeLists.txt", "VERSION 0.1.04", "VERSION 0.1.05")
+once("test_entry.cpp", '"0.1.04"', '"0.1.05"')
+once("test_view.cpp", 'L"v0.1.04"', 'L"v0.1.05"')
+
 # The 18 INI keys map to 16 integer values (two WH pairs) and five COLORREF values.
 once("test_controller.h",
      "    std::array<int32, 12> noteColors_{};\n",
