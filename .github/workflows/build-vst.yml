@@ -106,7 +106,8 @@ jobs:
           TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor)
               : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
                 savedPercussionColor_(savedPercussionColor) {
-          '@.TrimEnd("`r","`n")
+          '@
+          $old = $old.TrimEnd("`r","`n")
           $new = @'
           int32 getIniPercussionColor() {
               return static_cast<int32>(settings().percussionColor);
@@ -123,7 +124,8 @@ jobs:
                    std::array<int32, 12>& savedNoteColors)
               : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
                 savedPercussionColor_(savedPercussionColor), savedNoteColors_(savedNoteColors) {
-          '@.TrimEnd("`r","`n")
+          '@
+          $new = $new.TrimEnd("`r","`n")
           Replace-Once "test_view.cpp" $old $new
           $old = '        s.percussionColor=static_cast<COLORREF>(self ? self->savedPercussionColor_ : RGB(255,255,255));'
           $new = $old + $nl + '        if (self) {' + $nl + '            for (size_t i = 0; i < s.noteColors.size(); ++i)' + $nl + '                s.noteColors[i] = static_cast<COLORREF>(self->savedNoteColors_[i]);' + $nl + '        }'
