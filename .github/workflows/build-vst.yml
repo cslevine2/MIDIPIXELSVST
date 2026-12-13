@@ -16,7 +16,7 @@ jobs:
         run: |
           $src = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source"
           $env:MPX_SRC = $src
-          @'
+          $python = @'
           from pathlib import Path
           import os
 
@@ -146,7 +146,8 @@ TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussion
               '                s.noteColors[i] = static_cast<COLORREF>(self->savedNoteColors_[i]);\n'
               '        }\n')
           print("v0.1.04: minimal per-instance note-color persistence patch applied.")
-          '@ | python -
+          '@
+          $python | python -
       - name: Configure
         shell: pwsh
         run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
