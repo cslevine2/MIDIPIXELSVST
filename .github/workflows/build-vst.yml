@@ -69,7 +69,7 @@ jobs:
         editorWidth_, editorHeight_, percussionColor_
     };''',
               '''        int32 percussionColor;
-                  std::array<int32, 12> noteColors;
+        std::array<int32, 12> noteColors;
     };
     constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
     constexpr int32 kHasGeometry = 1;
@@ -87,15 +87,15 @@ jobs:
         percussionColor_ = saved.percussionColor;
     return kResultOk;''',
               '''    if ((saved.flags & 2) != 0)
-                  percussionColor_ = saved.percussionColor;
-              if (saved.version == 3 && (saved.flags & 4) != 0) {
-                  std::array<int32, 12> colors{};
-                  bytesRead = 0;
-                  if (state->read(colors.data(), static_cast<int32>(sizeof(colors)), &bytesRead) == kResultOk &&
-                      bytesRead == static_cast<int32>(sizeof(colors)))
-                      noteColors_ = colors;
-              }
-              return kResultOk;''')
+        percussionColor_ = saved.percussionColor;
+    if (saved.version == 3 && (saved.flags & 4) != 0) {
+        std::array<int32, 12> colors{};
+        bytesRead = 0;
+        if (state->read(colors.data(), static_cast<int32>(sizeof(colors)), &bytesRead) == kResultOk &&
+            bytesRead == static_cast<int32>(sizeof(colors)))
+            noteColors_ = colors;
+    }
+    return kResultOk;''')
           replace_once("test_controller.cpp",
               '    percussionColor_ = getIniPercussionColor();\n',
               '    percussionColor_ = getIniPercussionColor();\n    noteColors_ = getIniNoteColors();\n')
@@ -124,20 +124,20 @@ TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussion
     : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
       savedPercussionColor_(savedPercussionColor) {''',
               '''int32 getIniPercussionColor() {
-                  return static_cast<int32>(settings().percussionColor);
-              }
+    return static_cast<int32>(settings().percussionColor);
+}
 
-              std::array<int32, 12> getIniNoteColors() {
-                  std::array<int32, 12> colors{};
-                  for (size_t i = 0; i < colors.size(); ++i)
-                      colors[i] = static_cast<int32>(settings().noteColors[i]);
-                  return colors;
-              }
+std::array<int32, 12> getIniNoteColors() {
+    std::array<int32, 12> colors{};
+    for (size_t i = 0; i < colors.size(); ++i)
+        colors[i] = static_cast<int32>(settings().noteColors[i]);
+    return colors;
+}
 
-              TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor,
-                                 std::array<int32, 12>& savedNoteColors)
-                  : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
-                    savedPercussionColor_(savedPercussionColor), savedNoteColors_(savedNoteColors) {''')
+TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor,
+                   std::array<int32, 12>& savedNoteColors)
+    : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
+      savedPercussionColor_(savedPercussionColor), savedNoteColors_(savedNoteColors) {''')
           replace_once("test_view.cpp",
               '        s.percussionColor=static_cast<COLORREF>(self ? self->savedPercussionColor_ : RGB(255,255,255));\n',
               '        s.percussionColor=static_cast<COLORREF>(self ? self->savedPercussionColor_ : RGB(255,255,255));\n'
