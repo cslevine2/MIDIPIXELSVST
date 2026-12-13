@@ -22,7 +22,7 @@ def replace_once(name, old, new):
 
 # Preserve the v0.1.02 sources; only update bundle identity and displayed version.
 for path in root.rglob("*"):
-    if path.is_file() and path.suffix.lower() in {".cpp", ".h"}:
+    if path.is_file() and path.suffix.lower() in {".cpp", ".h", ".txt"}:
         text = read(path.name)
         updated = text.replace("MIDIPIXELS_VST", "MIDIPIXELSVST")
         if updated != text:
