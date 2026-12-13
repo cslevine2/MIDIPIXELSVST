@@ -11,150 +11,142 @@ jobs:
       - name: Extract v0.1.02 package
         shell: pwsh
         run: Expand-Archive -LiteralPath "MIDIPIXELSVST_v0.1.02 Reload.zip" -DestinationPath . -Force
-      - name: Prepare v0.1.04 sources
+      - name: Prepare v0.1.04 sources (minimal persistence patch)
         shell: pwsh
         run: |
           $src = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source"
-          Get-ChildItem $src -File -Include *.cpp,*.h,CMakeLists.txt -Recurse | ForEach-Object {
-            $t = [IO.File]::ReadAllText($_.FullName).Replace("MIDIPIXELS_VST","MIDIPIXELSVST")
-            [IO.File]::WriteAllText($_.FullName,$t,[Text.UTF8Encoding]::new($false))
-          }
-          $p = Join-Path $src "CMakeLists.txt"
-          $t = [IO.File]::ReadAllText($p).Replace("VERSION 0.1.02","VERSION 0.1.04")
-          [IO.File]::WriteAllText($p,$t,[Text.UTF8Encoding]::new($false))
-          $p = Join-Path $src "test_entry.cpp"
-          $t = [IO.File]::ReadAllText($p).Replace('"0.1.01"','"0.1.04"')
-          [IO.File]::WriteAllText($p,$t,[Text.UTF8Encoding]::new($false))
-          $p = Join-Path $src "test_view.cpp"
-          $t = [IO.File]::ReadAllText($p).Replace('v0.1.02','v0.1.04')
-          $nl = [Environment]::NewLine
-          $old = "int32 getIniPercussionColor() {"+$nl+"    return static_cast<int32>(settings().percussionColor);"+$nl+"}"
-          $new = $old+$nl+$nl+"std::array<int32, 12> getIniNoteColors() {"+$nl+"    std::array<int32, 12> c{};"+$nl+"    for (size_t i=0;i<c.size();++i) c[i]=static_cast<int32>(settings().noteColors[i]);"+$nl+"    return c;"+$nl+"}"
-          if (!$t.Contains($old)) { throw "Missing getIniPercussionColor anchor" }
-          $t = $t.Replace($old,$new)
-          $old = "TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor)"+$nl+"    : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),"+$nl+"      savedPercussionColor_(savedPercussionColor) {"
-          $new = "TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor, std::array<int32, 12>& savedNoteColors)"+$nl+"    : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),"+$nl+"      savedPercussionColor_(savedPercussionColor), savedNoteColors_(savedNoteColors) {"
-          if (!$t.Contains($old)) { throw "Missing TestView constructor anchor" }
-          $t = $t.Replace($old,$new)
-          $old = "s.percussionColor=static_cast<COLORREF>(self ? self->savedPercussionColor_ : RGB(255,255,255));"
-          $new = $old+$nl+"        if (self) for (size_t i=0;i<s.noteColors.size();++i) s.noteColors[i]=static_cast<COLORREF>(self->savedNoteColors_[i]);"
-          if (!$t.Contains($old)) { throw "Missing WM_PAINT color anchor" }
-          $t = $t.Replace($old,$new)
-          [IO.File]::WriteAllText($p,$t,[Text.UTF8Encoding]::new($false))
-          $vh = @'
-#pragma once
-#include "public.sdk/source/common/pluginview.h"
-#include <windows.h>
-#include <array>
-namespace Steinberg {
-int32 getIniPercussionColor();
-std::array<int32,12> getIniNoteColors();
-class TestView final : public CPluginView {
-public:
- TestView(int32&,int32&,int32&,std::array<int32,12>&);
- ~TestView() SMTG_OVERRIDE;
- tresult PLUGIN_API isPlatformTypeSupported(FIDString) SMTG_OVERRIDE;
- tresult PLUGIN_API attached(void*,FIDString) SMTG_OVERRIDE;
- tresult PLUGIN_API removed() SMTG_OVERRIDE;
- tresult PLUGIN_API getSize(ViewRect*) SMTG_OVERRIDE;
- tresult PLUGIN_API onSize(ViewRect*) SMTG_OVERRIDE;
- tresult PLUGIN_API canResize() SMTG_OVERRIDE;
- tresult PLUGIN_API checkSizeConstraint(ViewRect*) SMTG_OVERRIDE;
-private:
- static constexpr int kMinimumWidth=320, kMinimumHeight=180;
- int32& savedWidth_; int32& savedHeight_; int32& savedPercussionColor_;
- std::array<int32,12>& savedNoteColors_;
- int width_=640,height_=360; HWND window_=nullptr; HBITMAP staticBitmap_=nullptr;
- int staticWidth_=0,staticHeight_=0;
- static ATOM registerWindowClass();
- static LRESULT CALLBACK windowProc(HWND,UINT,WPARAM,LPARAM);
-};
-}
-'@
-          [IO.File]::WriteAllText((Join-Path $src "test_view.h"),$vh,[Text.UTF8Encoding]::new($false))
-          $ch = @'
-#pragma once
-#include "public.sdk/source/vst/vsteditcontroller.h"
-#include "pluginterfaces/vst/ivsteditcontroller.h"
-#include <array>
-namespace Steinberg {
-class TestController final : public Vst::EditControllerEx1, public Vst::IMidiMapping {
-public:
- static FUnknown* createInstance(void*) { return static_cast<Vst::IEditController*>(new TestController); }
- tresult PLUGIN_API initialize(FUnknown*) SMTG_OVERRIDE;
- tresult PLUGIN_API getState(IBStream*) SMTG_OVERRIDE;
- tresult PLUGIN_API setState(IBStream*) SMTG_OVERRIDE;
- IPlugView* PLUGIN_API createView(FIDString) SMTG_OVERRIDE;
- tresult PLUGIN_API getMidiControllerAssignment(int32,int16,Vst::CtrlNumber,Vst::ParamID&) SMTG_OVERRIDE;
- DELEGATE_REFCOUNT(Vst::EditController)
- tresult PLUGIN_API queryInterface(const char*,void**) SMTG_OVERRIDE;
-private:
- int32 editorWidth_=0,editorHeight_=0,percussionColor_=static_cast<int32>(0x00FFFFFF);
- std::array<int32,12> noteColors_{};
-};
-}
-'@
-          [IO.File]::WriteAllText((Join-Path $src "test_controller.h"),$ch,[Text.UTF8Encoding]::new($false))
-          $cc = @'
-#include "test_controller.h"
-#include "test_view.h"
-#include "test_ids.h"
-#include "pluginterfaces/vst/ivsteditcontroller.h"
-#include "pluginterfaces/vst/ivstmidicontrollers.h"
-#include "pluginterfaces/base/ibstream.h"
-using namespace Steinberg;
-namespace Steinberg {
-namespace { constexpr Vst::ParamID kSustainParamBase=1000,kPitchBendParamBase=2000; }
-tresult PLUGIN_API TestController::getState(IBStream* s) {
- if(!s) return kInvalidArgument;
- struct State { int32 magic,version,flags,width,height,percussion; std::array<int32,12> notes; } v{};
- v.magic=0x4D505832; v.version=3; v.flags=7; v.width=editorWidth_; v.height=editorHeight_;
- v.percussion=percussionColor_; v.notes=noteColors_;
- int32 n=0; auto r=s->write(&v,sizeof(v),&n); return r==kResultOk&&n==sizeof(v)?kResultOk:kResultFalse;
-}
-tresult PLUGIN_API TestController::setState(IBStream* s) {
- if(!s) return kInvalidArgument;
- int32 magic=0,n=0;
- if(s->read(&magic,sizeof(magic),&n)!=kResultOk||n!=sizeof(magic)) return kResultOk;
- if(magic==0x4D505831) {
-  struct Old { int32 w,h; } v{}; n=0;
-  if(s->read(&v,sizeof(v),&n)==kResultOk&&n==sizeof(v)) {
-   if(v.w>=320&&v.w<=8192) editorWidth_=v.w; if(v.h>=180&&v.h<=8192) editorHeight_=v.h;
-  } return kResultOk;
- }
- if(magic!=0x4D505832) return kResultOk;
- int32 ver=0; n=0; if(s->read(&ver,sizeof(ver),&n)!=kResultOk||n!=sizeof(ver)) return kResultOk;
- int32 v[4]{}; n=0; if(s->read(v,sizeof(v),&n)!=kResultOk||n!=sizeof(v)) return kResultOk;
- if(ver!=2&&ver!=3) return kResultOk;
- if(v[0]&1) { if(v[1]>=320&&v[1]<=8192) editorWidth_=v[1]; if(v[2]>=180&&v[2]<=8192) editorHeight_=v[2]; }
- if(v[0]&2) percussionColor_=v[3];
- if(ver==3&&(v[0]&4)) { std::array<int32,12> c{}; n=0; if(s->read(c.data(),sizeof(c),&n)==kResultOk&&n==sizeof(c)) noteColors_=c; }
- return kResultOk;
-}
-tresult PLUGIN_API TestController::initialize(FUnknown* c) {
- auto r=EditControllerEx1::initialize(c); if(r!=kResultOk) return r;
- percussionColor_=getIniPercussionColor(); noteColors_=getIniNoteColors();
- for(int32 ch=0;ch<16;++ch) {
-  parameters.addParameter(STR16("Sustain"),nullptr,Vst::kStepCountToggle,0.0,Vst::ParameterInfo::kCanAutomate,kSustainParamBase+ch);
-  parameters.addParameter(STR16("Pitch Bend"),nullptr,Vst::kStepCountContinuous,0.5,Vst::ParameterInfo::kCanAutomate,kPitchBendParamBase+ch);
- } return r;
-}
-IPlugView* PLUGIN_API TestController::createView(FIDString n) {
- return FIDStringsEqual(n,Vst::ViewType::kEditor)?new TestView(editorWidth_,editorHeight_,percussionColor_,noteColors_):nullptr;
-}
-tresult PLUGIN_API TestController::getMidiControllerAssignment(int32 b,int16 ch,Vst::CtrlNumber c,Vst::ParamID& id) {
- if(b!=0||ch<0||ch>=16) return kResultFalse;
- if(c==Vst::kCtrlSustainOnOff) { id=kSustainParamBase+ch; return kResultTrue; }
- if(c==Vst::kPitchBend) { id=kPitchBendParamBase+ch; return kResultTrue; }
- return kResultFalse;
-}
-tresult PLUGIN_API TestController::queryInterface(const char* iid,void** obj) {
- QUERY_INTERFACE(iid,obj,Vst::IMidiMapping::iid,Vst::IMidiMapping)
- return EditControllerEx1::queryInterface(iid,obj);
-}
-}
-'@
-          [IO.File]::WriteAllText((Join-Path $src "test_controller.cpp"),$cc,[Text.UTF8Encoding]::new($false))
+          $env:MPX_SRC = $src
+          @'
+          from pathlib import Path
+          import os
+
+          root = Path(os.environ["MPX_SRC"])
+
+          def read(name):
+              return (root / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+          def write(name, text):
+              (root / name).write_text(text.replace("\n", "\r\n"), encoding="utf-8", newline="")
+
+          def replace_once(name, old, new):
+              text = read(name)
+              count = text.count(old)
+              if count != 1:
+                  raise RuntimeError(f"{name}: expected exactly one patch anchor, found {count}: {old[:100]!r}")
+              write(name, text.replace(old, new))
+
+          # Bundle identity and displayed version only.
+          for path in root.rglob("*"):
+              if path.is_file() and path.suffix.lower() in {".cpp", ".h", ".txt"}:
+                  text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+                  updated = text.replace("MIDIPIXELS_VST", "MIDIPIXELSVST")
+                  if updated != text:
+                      path.write_text(updated.replace("\n", "\r\n"), encoding="utf-8", newline="")
+          replace_once("CMakeLists.txt", "VERSION 0.1.02", "VERSION 0.1.04")
+          entry = read("test_entry.cpp")
+          if '"0.1.01"' not in entry:
+              raise RuntimeError("test_entry.cpp: version 0.1.01 anchor not found")
+          write("test_entry.cpp", entry.replace('"0.1.01"', '"0.1.04"'))
+          replace_once("test_view.cpp", 'L"v0.1.02"', 'L"v0.1.04"')
+
+          # Controller header: add only the per-instance 12-color storage.
+          replace_once("test_controller.h",
+              '#include "pluginterfaces/vst/ivsteditcontroller.h"\n',
+              '#include "pluginterfaces/vst/ivsteditcontroller.h"\n#include <array>\n')
+          replace_once("test_controller.h",
+              '    int32 percussionColor_ = static_cast<int32>(0x00FFFFFF);\n',
+              '    int32 percussionColor_ = static_cast<int32>(0x00FFFFFF);\n    std::array<int32, 12> noteColors_{};\n')
+
+          # Extend the existing MPX2 state to v3; preserve MPX1 and v2 reading.
+          replace_once("test_controller.cpp",
+              '''        int32 percussionColor;
+              };
+              constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
+              constexpr int32 kHasGeometry = 1;
+              constexpr int32 kHasPercussionColor = 2;
+              const PluginState saved{
+                  kStateMagic, 2, kHasGeometry | kHasPercussionColor,
+                  editorWidth_, editorHeight_, percussionColor_
+              };''',
+              '''        int32 percussionColor;
+                  std::array<int32, 12> noteColors;
+              };
+              constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
+              constexpr int32 kHasGeometry = 1;
+              constexpr int32 kHasPercussionColor = 2;
+              constexpr int32 kHasNoteColors = 4;
+              const PluginState saved{
+                  kStateMagic, 3, kHasGeometry | kHasPercussionColor | kHasNoteColors,
+                  editorWidth_, editorHeight_, percussionColor_, noteColors_
+              };''')
+          replace_once("test_controller.cpp",
+              'saved.version != 2)',
+              'saved.version != 2 && saved.version != 3)')
+          replace_once("test_controller.cpp",
+              '''    if ((saved.flags & 2) != 0)
+                  percussionColor_ = saved.percussionColor;
+              return kResultOk;''',
+              '''    if ((saved.flags & 2) != 0)
+                  percussionColor_ = saved.percussionColor;
+              if (saved.version == 3 && (saved.flags & 4) != 0) {
+                  std::array<int32, 12> colors{};
+                  bytesRead = 0;
+                  if (state->read(colors.data(), static_cast<int32>(sizeof(colors)), &bytesRead) == kResultOk &&
+                      bytesRead == static_cast<int32>(sizeof(colors)))
+                      noteColors_ = colors;
+              }
+              return kResultOk;''')
+          replace_once("test_controller.cpp",
+              '    percussionColor_ = getIniPercussionColor();\n',
+              '    percussionColor_ = getIniPercussionColor();\n    noteColors_ = getIniNoteColors();\n')
+          replace_once("test_controller.cpp",
+              'return new TestView(editorWidth_, editorHeight_, percussionColor_);',
+              'return new TestView(editorWidth_, editorHeight_, percussionColor_, noteColors_);')
+
+          # The view receives the controller's colors and uses them for this instance's paint.
+          replace_once("test_view.h", '#include <windows.h>\n',
+              '#include <windows.h>\n#include <array>\n')
+          replace_once("test_view.h",
+              'namespace Steinberg { int32 getIniPercussionColor(); }',
+              'namespace Steinberg {\nint32 getIniPercussionColor();\nstd::array<int32, 12> getIniNoteColors();\n}')
+          replace_once("test_view.h",
+              'TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor);',
+              'TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor,\n             std::array<int32, 12>& savedNoteColors);')
+          replace_once("test_view.h",
+              '    int32& savedPercussionColor_;\n',
+              '    int32& savedPercussionColor_;\n    std::array<int32, 12>& savedNoteColors_;\n')
+          replace_once("test_view.cpp",
+              '''int32 getIniPercussionColor() {
+                  return static_cast<int32>(settings().percussionColor);
+              }
+
+              TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor)
+                  : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
+                    savedPercussionColor_(savedPercussionColor) {''',
+              '''int32 getIniPercussionColor() {
+                  return static_cast<int32>(settings().percussionColor);
+              }
+
+              std::array<int32, 12> getIniNoteColors() {
+                  std::array<int32, 12> colors{};
+                  for (size_t i = 0; i < colors.size(); ++i)
+                      colors[i] = static_cast<int32>(settings().noteColors[i]);
+                  return colors;
+              }
+
+              TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor,
+                                 std::array<int32, 12>& savedNoteColors)
+                  : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
+                    savedPercussionColor_(savedPercussionColor), savedNoteColors_(savedNoteColors) {''')
+          replace_once("test_view.cpp",
+              '        s.percussionColor=static_cast<COLORREF>(self ? self->savedPercussionColor_ : RGB(255,255,255));\n',
+              '        s.percussionColor=static_cast<COLORREF>(self ? self->savedPercussionColor_ : RGB(255,255,255));\n'
+              '        if (self) {\n'
+              '            for (size_t i = 0; i < s.noteColors.size(); ++i)\n'
+              '                s.noteColors[i] = static_cast<COLORREF>(self->savedNoteColors_[i]);\n'
+              '        }\n')
+          print("v0.1.04: minimal per-instance note-color persistence patch applied.")
+          '@ | python -
       - name: Configure
         shell: pwsh
         run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
