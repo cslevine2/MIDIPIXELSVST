@@ -1,10 +1,10 @@
-name: Build MIDIPIXELSVST v0.1.05
+name: Inspect MIDIPIXELSVST v0.1.06 source
 on:
   push:
-    branches: [v0.1.05]
+    branches: [v0.1.06]
   workflow_dispatch:
 jobs:
-  build:
+  inspect:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,23 +17,9 @@ jobs:
           $src = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source"
           $env:MPX_SRC = $src
           python .github/scripts/patch-v105.py
-      - name: Configure
-        shell: pwsh
-        run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
-      - name: Compile VST3
-        shell: pwsh
-        run: cmake --build build --config Release --target MIDIPIXELSVST
-      - name: Assemble installation ZIP
+      - name: Print source for v0.1.06 integration
         shell: pwsh
         run: |
-          $dest = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3"
-          $bundle = Get-ChildItem build -Directory -Recurse -Filter "MIDIPIXELSVST.vst3" | Select-Object -First 1
-          if (-not $bundle) { throw "Compiled VST3 bundle not found" }
-          Copy-Item "$($bundle.FullName)/*" $dest -Recurse -Force
-          Compress-Archive -Path "Program Files" -DestinationPath "MIDIPIXELSVST_v0.1.05.zip" -Force
-          if (-not (Test-Path "MIDIPIXELSVST_v0.1.05.zip")) { throw "Installation ZIP was not created" }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MIDIPIXELSVST_v0.1.05
-          path: MIDIPIXELSVST_v0.1.05.zip
-          if-no-files-found: error
+          $src = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source"
+          $env:MPX_SRC = $src
+          python .github/scripts/inspect-v106.py
