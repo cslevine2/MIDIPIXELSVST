@@ -1,0 +1,38 @@
+name: Build MIDIPIXELSVST v0.1.03
+on:
+  push:
+    branches: [v0.1.03]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract v0.1.02 package
+        shell: pwsh
+        run: Expand-Archive -LiteralPath "MIDIPIXELSVST_v0.1.02 Reload.zip" -DestinationPath . -Force
+      - name: Apply v0.1.03 changes
+        shell: pwsh
+        run: |
+          python -c "import base64,gzip; open('v0.1.03.patch','wb').write(gzip.decompress(base64.b64decode(open('v0.1.03.patch.gz.b64','rb').read())))"
+          git apply --whitespace=nowarn v0.1.03.patch
+      - name: Configure
+        shell: pwsh
+        run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
+      - name: Compile VST3
+        shell: pwsh
+        run: cmake --build build --config Release --target MIDIPIXELSVST
+      - name: Assemble installation ZIP
+        shell: pwsh
+        run: |
+          $dest = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3"
+          $bundle = Get-ChildItem build -Directory -Recurse -Filter "MIDIPIXELSVST.vst3" | Select-Object -First 1
+          if (-not $bundle) { throw "Compiled VST3 bundle not found" }
+          Get-ChildItem $dest -Force | Where-Object { $_.Name -notin @("SETTINGS_VST.INI","datas utilisateur","programme source","INSTALL.ps1","PlugIn.ico","desktop.ini") } | Remove-Item -Recurse -Force
+          Copy-Item "$($bundle.FullName)/*" $dest -Recurse -Force
+          Compress-Archive -Path "Program Files" -DestinationPath "MIDIPIXELSVST_v0.1.03.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MIDIPIXELSVST_v0.1.03
+          path: MIDIPIXELSVST_v0.1.03.zip
+          if-no-files-found: error
