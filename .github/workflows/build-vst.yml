@@ -52,7 +52,8 @@ jobs:
         kStateMagic, 2, kHasGeometry | kHasPercussionColor,
         editorWidth_, editorHeight_, percussionColor_
     };
-'@.TrimEnd("`r","`n")
+'@
+          $old = $old.TrimEnd("`r","`n")
           $new = @'
         int32 percussionColor;
         std::array<int32, 12> noteColors;
@@ -65,14 +66,16 @@ jobs:
         kStateMagic, 3, kHasGeometry | kHasPercussionColor | kHasNoteColors,
         editorWidth_, editorHeight_, percussionColor_, noteColors_
     };
-'@.TrimEnd("`r","`n")
+'@
+          $new = $new.TrimEnd("`r","`n")
           Replace-Once "test_controller.cpp" $old $new
           Replace-Once "test_controller.cpp" 'saved.version != 2)' 'saved.version != 2 && saved.version != 3)'
           $old = @'
     if ((saved.flags & 2) != 0)
         percussionColor_ = saved.percussionColor;
     return kResultOk;
-'@.TrimEnd("`r","`n")
+'@
+          $old = $old.TrimEnd("`r","`n")
           $new = @'
     if ((saved.flags & 2) != 0)
         percussionColor_ = saved.percussionColor;
@@ -84,7 +87,8 @@ jobs:
             noteColors_ = colors;
     }
     return kResultOk;
-'@.TrimEnd("`r","`n")
+'@
+          $new = $new.TrimEnd("`r","`n")
           Replace-Once "test_controller.cpp" $old $new
           Replace-Once "test_controller.cpp" '    percussionColor_ = getIniPercussionColor();' ('    percussionColor_ = getIniPercussionColor();' + $nl + '    noteColors_ = getIniNoteColors();')
           Replace-Once "test_controller.cpp" 'return new TestView(editorWidth_, editorHeight_, percussionColor_);' 'return new TestView(editorWidth_, editorHeight_, percussionColor_, noteColors_);'
