@@ -1,7 +1,7 @@
-name: Build MIDIPIXELSVST v0.1.03
+name: Build MIDIPIXELSVST v0.1.04
 on:
   push:
-    branches: [v0.1.03]
+    branches: [v0.1.04]
   workflow_dispatch:
 jobs:
   build:
@@ -11,25 +11,150 @@ jobs:
       - name: Extract v0.1.02 package
         shell: pwsh
         run: Expand-Archive -LiteralPath "MIDIPIXELSVST_v0.1.02 Reload.zip" -DestinationPath . -Force
-      - name: Prepare v0.1.03 sources
+      - name: Prepare v0.1.04 sources
         shell: pwsh
         run: |
           $src = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source"
-          $files = Get-ChildItem $src -File -Include *.cpp,*.h,CMakeLists.txt -Recurse
-          foreach ($file in $files) {
-            $text = [IO.File]::ReadAllText($file.FullName)
-            $text = $text.Replace("MIDIPIXELS_VST", "MIDIPIXELSVST")
-            [IO.File]::WriteAllText($file.FullName, $text, [Text.UTF8Encoding]::new($false))
+          Get-ChildItem $src -File -Include *.cpp,*.h,CMakeLists.txt -Recurse | ForEach-Object {
+            $t = [IO.File]::ReadAllText($_.FullName).Replace("MIDIPIXELS_VST","MIDIPIXELSVST")
+            [IO.File]::WriteAllText($_.FullName,$t,[Text.UTF8Encoding]::new($false))
           }
-          $cmake = Join-Path $src "CMakeLists.txt"
-          $text = [IO.File]::ReadAllText($cmake).Replace("VERSION 0.1.02", "VERSION 0.1.03")
-          [IO.File]::WriteAllText($cmake, $text, [Text.UTF8Encoding]::new($false))
-          $entry = Join-Path $src "test_entry.cpp"
-          $text = [IO.File]::ReadAllText($entry).Replace('"0.1.01"', '"0.1.03"')
-          [IO.File]::WriteAllText($entry, $text, [Text.UTF8Encoding]::new($false))
-          $view = Join-Path $src "test_view.cpp"
-          $text = [IO.File]::ReadAllText($view).Replace('v0.1.02', 'v0.1.03')
-          [IO.File]::WriteAllText($view, $text, [Text.UTF8Encoding]::new($false))
+          $p = Join-Path $src "CMakeLists.txt"
+          $t = [IO.File]::ReadAllText($p).Replace("VERSION 0.1.02","VERSION 0.1.04")
+          [IO.File]::WriteAllText($p,$t,[Text.UTF8Encoding]::new($false))
+          $p = Join-Path $src "test_entry.cpp"
+          $t = [IO.File]::ReadAllText($p).Replace('"0.1.01"','"0.1.04"')
+          [IO.File]::WriteAllText($p,$t,[Text.UTF8Encoding]::new($false))
+          $p = Join-Path $src "test_view.cpp"
+          $t = [IO.File]::ReadAllText($p).Replace('v0.1.02','v0.1.04')
+          $nl = [Environment]::NewLine
+          $old = "int32 getIniPercussionColor() {"+$nl+"    return static_cast<int32>(settings().percussionColor);"+$nl+"}"
+          $new = $old+$nl+$nl+"std::array<int32, 12> getIniNoteColors() {"+$nl+"    std::array<int32, 12> c{};"+$nl+"    for (size_t i=0;i<c.size();++i) c[i]=static_cast<int32>(settings().noteColors[i]);"+$nl+"    return c;"+$nl+"}"
+          if (!$t.Contains($old)) { throw "Missing getIniPercussionColor anchor" }
+          $t = $t.Replace($old,$new)
+          $old = "TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor)"+$nl+"    : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),"+$nl+"      savedPercussionColor_(savedPercussionColor) {"
+          $new = "TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor, std::array<int32, 12>& savedNoteColors)"+$nl+"    : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),"+$nl+"      savedPercussionColor_(savedPercussionColor), savedNoteColors_(savedNoteColors) {"
+          if (!$t.Contains($old)) { throw "Missing TestView constructor anchor" }
+          $t = $t.Replace($old,$new)
+          $old = "s.percussionColor=static_cast<COLORREF>(self ? self->savedPercussionColor_ : RGB(255,255,255));"
+          $new = $old+$nl+"        if (self) for (size_t i=0;i<s.noteColors.size();++i) s.noteColors[i]=static_cast<COLORREF>(self->savedNoteColors_[i]);"
+          if (!$t.Contains($old)) { throw "Missing WM_PAINT color anchor" }
+          $t = $t.Replace($old,$new)
+          [IO.File]::WriteAllText($p,$t,[Text.UTF8Encoding]::new($false))
+          $vh = @'
+#pragma once
+#include "public.sdk/source/common/pluginview.h"
+#include <windows.h>
+#include <array>
+namespace Steinberg {
+int32 getIniPercussionColor();
+std::array<int32,12> getIniNoteColors();
+class TestView final : public CPluginView {
+public:
+ TestView(int32&,int32&,int32&,std::array<int32,12>&);
+ ~TestView() SMTG_OVERRIDE;
+ tresult PLUGIN_API isPlatformTypeSupported(FIDString) SMTG_OVERRIDE;
+ tresult PLUGIN_API attached(void*,FIDString) SMTG_OVERRIDE;
+ tresult PLUGIN_API removed() SMTG_OVERRIDE;
+ tresult PLUGIN_API getSize(ViewRect*) SMTG_OVERRIDE;
+ tresult PLUGIN_API onSize(ViewRect*) SMTG_OVERRIDE;
+ tresult PLUGIN_API canResize() SMTG_OVERRIDE;
+ tresult PLUGIN_API checkSizeConstraint(ViewRect*) SMTG_OVERRIDE;
+private:
+ static constexpr int kMinimumWidth=320, kMinimumHeight=180;
+ int32& savedWidth_; int32& savedHeight_; int32& savedPercussionColor_;
+ std::array<int32,12>& savedNoteColors_;
+ int width_=640,height_=360; HWND window_=nullptr; HBITMAP staticBitmap_=nullptr;
+ int staticWidth_=0,staticHeight_=0;
+ static ATOM registerWindowClass();
+ static LRESULT CALLBACK windowProc(HWND,UINT,WPARAM,LPARAM);
+};
+}
+'@
+          [IO.File]::WriteAllText((Join-Path $src "test_view.h"),$vh,[Text.UTF8Encoding]::new($false))
+          $ch = @'
+#pragma once
+#include "public.sdk/source/vst/vsteditcontroller.h"
+#include "pluginterfaces/vst/ivsteditcontroller.h"
+#include <array>
+namespace Steinberg {
+class TestController final : public Vst::EditControllerEx1, public Vst::IMidiMapping {
+public:
+ static FUnknown* createInstance(void*) { return static_cast<Vst::IEditController*>(new TestController); }
+ tresult PLUGIN_API initialize(FUnknown*) SMTG_OVERRIDE;
+ tresult PLUGIN_API getState(IBStream*) SMTG_OVERRIDE;
+ tresult PLUGIN_API setState(IBStream*) SMTG_OVERRIDE;
+ IPlugView* PLUGIN_API createView(FIDString) SMTG_OVERRIDE;
+ tresult PLUGIN_API getMidiControllerAssignment(int32,int16,Vst::CtrlNumber,Vst::ParamID&) SMTG_OVERRIDE;
+ DELEGATE_REFCOUNT(Vst::EditController)
+ tresult PLUGIN_API queryInterface(const char*,void**) SMTG_OVERRIDE;
+private:
+ int32 editorWidth_=0,editorHeight_=0,percussionColor_=static_cast<int32>(0x00FFFFFF);
+ std::array<int32,12> noteColors_{};
+};
+}
+'@
+          [IO.File]::WriteAllText((Join-Path $src "test_controller.h"),$ch,[Text.UTF8Encoding]::new($false))
+          $cc = @'
+#include "test_controller.h"
+#include "test_view.h"
+#include "test_ids.h"
+#include "pluginterfaces/vst/ivsteditcontroller.h"
+#include "pluginterfaces/vst/ivstmidicontrollers.h"
+#include "pluginterfaces/base/ibstream.h"
+using namespace Steinberg;
+namespace Steinberg {
+namespace { constexpr Vst::ParamID kSustainParamBase=1000,kPitchBendParamBase=2000; }
+tresult PLUGIN_API TestController::getState(IBStream* s) {
+ if(!s) return kInvalidArgument;
+ struct State { int32 magic,version,flags,width,height,percussion; std::array<int32,12> notes; } v{};
+ v.magic=0x4D505832; v.version=3; v.flags=7; v.width=editorWidth_; v.height=editorHeight_;
+ v.percussion=percussionColor_; v.notes=noteColors_;
+ int32 n=0; auto r=s->write(&v,sizeof(v),&n); return r==kResultOk&&n==sizeof(v)?kResultOk:kResultFalse;
+}
+tresult PLUGIN_API TestController::setState(IBStream* s) {
+ if(!s) return kInvalidArgument;
+ int32 magic=0,n=0;
+ if(s->read(&magic,sizeof(magic),&n)!=kResultOk||n!=sizeof(magic)) return kResultOk;
+ if(magic==0x4D505831) {
+  struct Old { int32 w,h; } v{}; n=0;
+  if(s->read(&v,sizeof(v),&n)==kResultOk&&n==sizeof(v)) {
+   if(v.w>=320&&v.w<=8192) editorWidth_=v.w; if(v.h>=180&&v.h<=8192) editorHeight_=v.h;
+  } return kResultOk;
+ }
+ if(magic!=0x4D505832) return kResultOk;
+ int32 ver=0; n=0; if(s->read(&ver,sizeof(ver),&n)!=kResultOk||n!=sizeof(ver)) return kResultOk;
+ int32 v[4]{}; n=0; if(s->read(v,sizeof(v),&n)!=kResultOk||n!=sizeof(v)) return kResultOk;
+ if(ver!=2&&ver!=3) return kResultOk;
+ if(v[0]&1) { if(v[1]>=320&&v[1]<=8192) editorWidth_=v[1]; if(v[2]>=180&&v[2]<=8192) editorHeight_=v[2]; }
+ if(v[0]&2) percussionColor_=v[3];
+ if(ver==3&&(v[0]&4)) { std::array<int32,12> c{}; n=0; if(s->read(c.data(),sizeof(c),&n)==kResultOk&&n==sizeof(c)) noteColors_=c; }
+ return kResultOk;
+}
+tresult PLUGIN_API TestController::initialize(FUnknown* c) {
+ auto r=EditControllerEx1::initialize(c); if(r!=kResultOk) return r;
+ percussionColor_=getIniPercussionColor(); noteColors_=getIniNoteColors();
+ for(int32 ch=0;ch<16;++ch) {
+  parameters.addParameter(STR16("Sustain"),nullptr,Vst::kStepCountToggle,0.0,Vst::ParameterInfo::kCanAutomate,kSustainParamBase+ch);
+  parameters.addParameter(STR16("Pitch Bend"),nullptr,Vst::kStepCountContinuous,0.5,Vst::ParameterInfo::kCanAutomate,kPitchBendParamBase+ch);
+ } return r;
+}
+IPlugView* PLUGIN_API TestController::createView(FIDString n) {
+ return FIDStringsEqual(n,Vst::ViewType::kEditor)?new TestView(editorWidth_,editorHeight_,percussionColor_,noteColors_):nullptr;
+}
+tresult PLUGIN_API TestController::getMidiControllerAssignment(int32 b,int16 ch,Vst::CtrlNumber c,Vst::ParamID& id) {
+ if(b!=0||ch<0||ch>=16) return kResultFalse;
+ if(c==Vst::kCtrlSustainOnOff) { id=kSustainParamBase+ch; return kResultTrue; }
+ if(c==Vst::kPitchBend) { id=kPitchBendParamBase+ch; return kResultTrue; }
+ return kResultFalse;
+}
+tresult PLUGIN_API TestController::queryInterface(const char* iid,void** obj) {
+ QUERY_INTERFACE(iid,obj,Vst::IMidiMapping::iid,Vst::IMidiMapping)
+ return EditControllerEx1::queryInterface(iid,obj);
+}
+}
+'@
+          [IO.File]::WriteAllText((Join-Path $src "test_controller.cpp"),$cc,[Text.UTF8Encoding]::new($false))
       - name: Configure
         shell: pwsh
         run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
@@ -42,12 +167,10 @@ jobs:
           $dest = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3"
           $bundle = Get-ChildItem build -Directory -Recurse -Filter "MIDIPIXELSVST.vst3" | Select-Object -First 1
           if (-not $bundle) { throw "Compiled VST3 bundle not found" }
-          $binaryDir = Join-Path $dest "x86_64-win"
-          New-Item -ItemType Directory -Force -Path $binaryDir | Out-Null
           Copy-Item "$($bundle.FullName)/*" $dest -Recurse -Force
-          Compress-Archive -Path "Program Files" -DestinationPath "MIDIPIXELSVST_v0.1.03.zip" -Force
+          Compress-Archive -Path "Program Files" -DestinationPath "MIDIPIXELSVST_v0.1.04.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: MIDIPIXELSVST_v0.1.03
-          path: MIDIPIXELSVST_v0.1.03.zip
+          name: MIDIPIXELSVST_v0.1.04
+          path: MIDIPIXELSVST_v0.1.04.zip
           if-no-files-found: error
