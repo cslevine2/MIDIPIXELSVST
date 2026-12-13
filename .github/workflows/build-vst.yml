@@ -52,7 +52,7 @@ jobs:
                   kStateMagic, 2, kHasGeometry | kHasPercussionColor,
                   editorWidth_, editorHeight_, percussionColor_
               };
-'@
+          '@
           $old = $old.TrimEnd("`r","`n")
           $new = @'
                   int32 percussionColor;
@@ -66,7 +66,7 @@ jobs:
                   kStateMagic, 3, kHasGeometry | kHasPercussionColor | kHasNoteColors,
                   editorWidth_, editorHeight_, percussionColor_, noteColors_
               };
-'@
+          '@
           $new = $new.TrimEnd("`r","`n")
           Replace-Once "test_controller.cpp" $old $new
           Replace-Once "test_controller.cpp" 'saved.version != 2)' 'saved.version != 2 && saved.version != 3)'
@@ -74,7 +74,7 @@ jobs:
               if ((saved.flags & 2) != 0)
                   percussionColor_ = saved.percussionColor;
               return kResultOk;
-'@
+          '@
           $old = $old.TrimEnd("`r","`n")
           $new = @'
               if ((saved.flags & 2) != 0)
@@ -87,7 +87,7 @@ jobs:
             noteColors_ = colors;
               }
               return kResultOk;
-'@
+          '@
           $new = $new.TrimEnd("`r","`n")
           Replace-Once "test_controller.cpp" $old $new
           Replace-Once "test_controller.cpp" '    percussionColor_ = getIniPercussionColor();' ('    percussionColor_ = getIniPercussionColor();' + $nl + '    noteColors_ = getIniNoteColors();')
