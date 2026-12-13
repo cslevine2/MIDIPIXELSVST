@@ -11,11 +11,22 @@ jobs:
       - name: Extract v0.1.02 package
         shell: pwsh
         run: Expand-Archive -LiteralPath "MIDIPIXELSVST_v0.1.02 Reload.zip" -DestinationPath . -Force
-      - name: Apply v0.1.03 changes
+      - name: Prepare v0.1.03 sources
         shell: pwsh
         run: |
-          python -c "import base64,gzip; open('v0.1.03.patch','wb').write(gzip.decompress(base64.b64decode(open('v0.1.03.patch.gz.b64','rb').read())))"
-          git apply --whitespace=nowarn v0.1.03.patch
+          $src = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source"
+          $files = Get-ChildItem $src -File -Include *.cpp,*.h,CMakeLists.txt -Recurse
+          foreach ($file in $files) {
+            $text = [IO.File]::ReadAllText($file.FullName)
+            $text = $text.Replace("MIDIPIXELS_VST", "MIDIPIXELSVST")
+            [IO.File]::WriteAllText($file.FullName, $text, [Text.UTF8Encoding]::new($false))
+          }
+          $cmake = Join-Path $src "CMakeLists.txt"
+          $text = [IO.File]::ReadAllText($cmake).Replace("VERSION 0.1.02", "VERSION 0.1.03")
+          [IO.File]::WriteAllText($cmake, $text, [Text.UTF8Encoding]::new($false))
+          $entry = Join-Path $src "test_entry.cpp"
+          $text = [IO.File]::ReadAllText($entry).Replace('"0.1.01"', '"0.1.03"')
+          [IO.File]::WriteAllText($entry, $text, [Text.UTF8Encoding]::new($false))
       - name: Configure
         shell: pwsh
         run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
@@ -28,7 +39,8 @@ jobs:
           $dest = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3"
           $bundle = Get-ChildItem build -Directory -Recurse -Filter "MIDIPIXELSVST.vst3" | Select-Object -First 1
           if (-not $bundle) { throw "Compiled VST3 bundle not found" }
-          Get-ChildItem $dest -Force | Where-Object { $_.Name -notin @("SETTINGS_VST.INI","datas utilisateur","programme source","INSTALL.ps1","PlugIn.ico","desktop.ini") } | Remove-Item -Recurse -Force
+          $binaryDir = Join-Path $dest "x86_64-win"
+          New-Item -ItemType Directory -Force -Path $binaryDir | Out-Null
           Copy-Item "$($bundle.FullName)/*" $dest -Recurse -Force
           Compress-Archive -Path "Program Files" -DestinationPath "MIDIPIXELSVST_v0.1.03.zip" -Force
       - uses: actions/upload-artifact@v4
