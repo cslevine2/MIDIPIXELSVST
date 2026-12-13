@@ -15,138 +15,24 @@ jobs:
         shell: pwsh
         run: |
           $src = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source"
-          $nl = "`n"
-          function Replace-Once([string]$path, [string]$old, [string]$new) {
-            $full = Join-Path $src $path
-            $s = [IO.File]::ReadAllText($full).Replace("`r`n", "`n")
-            if ($s.IndexOf($old) -lt 0 -or $s.IndexOf($old) -ne $s.LastIndexOf($old)) {
-              throw "Expected exactly one patch anchor in $path"
-            }
-            $s = $s.Replace($old, $new)
-            [IO.File]::WriteAllText($full, $s, [Text.UTF8Encoding]::new($false))
-          }
-          Get-ChildItem $src -File -Include *.cpp,*.h -Recurse | ForEach-Object {
-            $s = [IO.File]::ReadAllText($_.FullName).Replace("MIDIPIXELS_VST", "MIDIPIXELSVST")
-            [IO.File]::WriteAllText($_.FullName, $s, [Text.UTF8Encoding]::new($false))
-          }
-          $cmake = Join-Path $src "CMakeLists.txt"
-          $s = [IO.File]::ReadAllText($cmake).Replace("VERSION 0.1.02", "VERSION 0.1.04")
-          [IO.File]::WriteAllText($cmake, $s, [Text.UTF8Encoding]::new($false))
-          $entry = Join-Path $src "test_entry.cpp"
-          $s = [IO.File]::ReadAllText($entry).Replace('"0.1.01"', '"0.1.04"')
-          [IO.File]::WriteAllText($entry, $s, [Text.UTF8Encoding]::new($false))
-          $view = Join-Path $src "test_view.cpp"
-          $s = [IO.File]::ReadAllText($view).Replace('v0.1.02', 'v0.1.04')
-          [IO.File]::WriteAllText($view, $s, [Text.UTF8Encoding]::new($false))
-
-          Replace-Once "test_controller.h" '#include "pluginterfaces/vst/ivsteditcontroller.h"' ('#include "pluginterfaces/vst/ivsteditcontroller.h"' + $nl + '#include <array>')
-          Replace-Once "test_controller.h" '    int32 percussionColor_ = static_cast<int32>(0x00FFFFFF);' ('    int32 percussionColor_ = static_cast<int32>(0x00FFFFFF);' + $nl + '    std::array<int32, 12> noteColors_{};')
-
-          $old = @'
-                  int32 percussionColor;
-              };
-              constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
-              constexpr int32 kHasGeometry = 1;
-              constexpr int32 kHasPercussionColor = 2;
-              const PluginState saved{
-                  kStateMagic, 2, kHasGeometry | kHasPercussionColor,
-                  editorWidth_, editorHeight_, percussionColor_
-              };
-          '@
-          $old = $old.TrimEnd("`r","`n")
-          $new = @'
-                  int32 percussionColor;
-                  std::array<int32, 12> noteColors;
-              };
-              constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
-              constexpr int32 kHasGeometry = 1;
-              constexpr int32 kHasPercussionColor = 2;
-              constexpr int32 kHasNoteColors = 4;
-              const PluginState saved{
-                  kStateMagic, 3, kHasGeometry | kHasPercussionColor | kHasNoteColors,
-                  editorWidth_, editorHeight_, percussionColor_, noteColors_
-              };
-          '@
-          $new = $new.TrimEnd("`r","`n")
-          Replace-Once "test_controller.cpp" $old $new
-          Replace-Once "test_controller.cpp" 'saved.version != 2)' 'saved.version != 2 && saved.version != 3)'
-          $old = @'
-              if ((saved.flags & 2) != 0)
-                  percussionColor_ = saved.percussionColor;
-              return kResultOk;
-          '@
-          $old = $old.TrimEnd("`r","`n")
-          $new = @'
-              if ((saved.flags & 2) != 0)
-                  percussionColor_ = saved.percussionColor;
-              if (saved.version == 3 && (saved.flags & 4) != 0) {
-                  std::array<int32, 12> colors{};
-                  bytesRead = 0;
-                  if (state->read(colors.data(), static_cast<int32>(sizeof(colors)), &bytesRead) == kResultOk &&
-            bytesRead == static_cast<int32>(sizeof(colors)))
-            noteColors_ = colors;
-              }
-              return kResultOk;
-          '@
-          $new = $new.TrimEnd("`r","`n")
-          Replace-Once "test_controller.cpp" $old $new
-          Replace-Once "test_controller.cpp" '    percussionColor_ = getIniPercussionColor();' ('    percussionColor_ = getIniPercussionColor();' + $nl + '    noteColors_ = getIniNoteColors();')
-          Replace-Once "test_controller.cpp" 'return new TestView(editorWidth_, editorHeight_, percussionColor_);' 'return new TestView(editorWidth_, editorHeight_, percussionColor_, noteColors_);'
-
-          Replace-Once "test_view.h" '#include <windows.h>' ('#include <windows.h>' + $nl + '#include <array>')
-          Replace-Once "test_view.h" 'namespace Steinberg { int32 getIniPercussionColor(); }' ('namespace Steinberg {' + $nl + 'int32 getIniPercussionColor();' + $nl + 'std::array<int32, 12> getIniNoteColors();' + $nl + '}')
-          Replace-Once "test_view.h" 'TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor);' ('TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor,' + $nl + '             std::array<int32, 12>& savedNoteColors);')
-          Replace-Once "test_view.h" '    int32& savedPercussionColor_;' ('    int32& savedPercussionColor_;' + $nl + '    std::array<int32, 12>& savedNoteColors_;')
-
-          $old = @'
-          int32 getIniPercussionColor() {
-              return static_cast<int32>(settings().percussionColor);
-          }
-
-          TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor)
-              : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
-                savedPercussionColor_(savedPercussionColor) {
-          '@
-          $old = $old.TrimEnd("`r","`n")
-          $new = @'
-          int32 getIniPercussionColor() {
-              return static_cast<int32>(settings().percussionColor);
-          }
-
-          std::array<int32, 12> getIniNoteColors() {
-              std::array<int32, 12> colors{};
-              for (size_t i = 0; i < colors.size(); ++i)
-                  colors[i] = static_cast<int32>(settings().noteColors[i]);
-              return colors;
-          }
-
-          TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor,
-                   std::array<int32, 12>& savedNoteColors)
-              : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
-                savedPercussionColor_(savedPercussionColor), savedNoteColors_(savedNoteColors) {
-          '@
-          $new = $new.TrimEnd("`r","`n")
-          Replace-Once "test_view.cpp" $old $new
-          $old = '        s.percussionColor=static_cast<COLORREF>(self ? self->savedPercussionColor_ : RGB(255,255,255));'
-          $new = $old + $nl + '        if (self) {' + $nl + '            for (size_t i = 0; i < s.noteColors.size(); ++i)' + $nl + '                s.noteColors[i] = static_cast<COLORREF>(self->savedNoteColors_[i]);' + $nl + '        }'
-          Replace-Once "test_view.cpp" $old $new
-          Write-Host "v0.1.04 minimal per-instance note-color persistence patch applied."
-                - name: Configure
-                  shell: pwsh
-                  run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
-                - name: Compile VST3
-                  shell: pwsh
-                  run: cmake --build build --config Release --target MIDIPIXELSVST
-                - name: Assemble installation ZIP
-                  shell: pwsh
-                  run: |
+          $env:MPX_SRC = $src
+          python .github/scripts/patch-v104.py
+      - name: Configure
+        shell: pwsh
+        run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
+      - name: Compile VST3
+        shell: pwsh
+        run: cmake --build build --config Release --target MIDIPIXELSVST
+      - name: Assemble installation ZIP
+        shell: pwsh
+        run: |
           $dest = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3"
           $bundle = Get-ChildItem build -Directory -Recurse -Filter "MIDIPIXELSVST.vst3" | Select-Object -First 1
           if (-not $bundle) { throw "Compiled VST3 bundle not found" }
           Copy-Item "$($bundle.FullName)/*" $dest -Recurse -Force
           Compress-Archive -Path "Program Files" -DestinationPath "MIDIPIXELSVST_v0.1.04.zip" -Force
-                - uses: actions/upload-artifact@v4
-                  with:
+      - uses: actions/upload-artifact@v4
+        with:
           name: MIDIPIXELSVST_v0.1.04
           path: MIDIPIXELSVST_v0.1.04.zip
           if-no-files-found: error
