@@ -146,8 +146,10 @@ once("test_view.cpp",
 "      savedLayoutValues_(savedLayoutValues), savedLayoutColors_(savedLayoutColors),\n"
 "      savedExtraColors_(savedExtraColors), savedExtraValues_(savedExtraValues) {")
 # This GUI patch uses the Windows common dialog; link comdlg32.
-# Add the runtime settings snapshot to TestView class.
-once("test_view.h","    std::wstring loadedPresetName_;\n",
+# Store the selected preset name in the view instance.
+once("test_view.h",
+"    std::array<int32, 2>& savedExtraValues_;\n",
+"    std::array<int32, 2>& savedExtraValues_;\n"
 "    std::wstring loadedPresetName_;\n")
 # Draw the button instead of compiler date. Use stable boundaries rather than a whitespace-sensitive full-block anchor.
 src=read("test_view.cpp")
