@@ -60,32 +60,32 @@ jobs:
           # Extend the existing MPX2 state to v3; preserve MPX1 and v2 reading.
           replace_once("test_controller.cpp",
               '''        int32 percussionColor;
-              };
-              constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
-              constexpr int32 kHasGeometry = 1;
-              constexpr int32 kHasPercussionColor = 2;
-              const PluginState saved{
-                  kStateMagic, 2, kHasGeometry | kHasPercussionColor,
-                  editorWidth_, editorHeight_, percussionColor_
-              };''',
+    };
+    constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
+    constexpr int32 kHasGeometry = 1;
+    constexpr int32 kHasPercussionColor = 2;
+    const PluginState saved{
+        kStateMagic, 2, kHasGeometry | kHasPercussionColor,
+        editorWidth_, editorHeight_, percussionColor_
+    };''',
               '''        int32 percussionColor;
                   std::array<int32, 12> noteColors;
-              };
-              constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
-              constexpr int32 kHasGeometry = 1;
-              constexpr int32 kHasPercussionColor = 2;
-              constexpr int32 kHasNoteColors = 4;
-              const PluginState saved{
-                  kStateMagic, 3, kHasGeometry | kHasPercussionColor | kHasNoteColors,
-                  editorWidth_, editorHeight_, percussionColor_, noteColors_
-              };''')
+    };
+    constexpr int32 kStateMagic = 0x4D505832; // "MPX2"
+    constexpr int32 kHasGeometry = 1;
+    constexpr int32 kHasPercussionColor = 2;
+    constexpr int32 kHasNoteColors = 4;
+    const PluginState saved{
+        kStateMagic, 3, kHasGeometry | kHasPercussionColor | kHasNoteColors,
+        editorWidth_, editorHeight_, percussionColor_, noteColors_
+    };''')
           replace_once("test_controller.cpp",
               'saved.version != 2)',
               'saved.version != 2 && saved.version != 3)')
           replace_once("test_controller.cpp",
               '''    if ((saved.flags & 2) != 0)
-                  percussionColor_ = saved.percussionColor;
-              return kResultOk;''',
+        percussionColor_ = saved.percussionColor;
+    return kResultOk;''',
               '''    if ((saved.flags & 2) != 0)
                   percussionColor_ = saved.percussionColor;
               if (saved.version == 3 && (saved.flags & 4) != 0) {
@@ -117,12 +117,12 @@ jobs:
               '    int32& savedPercussionColor_;\n    std::array<int32, 12>& savedNoteColors_;\n')
           replace_once("test_view.cpp",
               '''int32 getIniPercussionColor() {
-                  return static_cast<int32>(settings().percussionColor);
-              }
+    return static_cast<int32>(settings().percussionColor);
+}
 
-              TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor)
-                  : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
-                    savedPercussionColor_(savedPercussionColor) {''',
+TestView::TestView(int32& savedWidth, int32& savedHeight, int32& savedPercussionColor)
+    : CPluginView(), savedWidth_(savedWidth), savedHeight_(savedHeight),
+      savedPercussionColor_(savedPercussionColor) {''',
               '''int32 getIniPercussionColor() {
                   return static_cast<int32>(settings().percussionColor);
               }
