@@ -13,7 +13,7 @@ def allrep(n,a,b):
     if c<1: raise RuntimeError(f"{n}: anchor missing: {a[:100]!r}")
     write(n,s.replace(a,b))
 
-# v0.1.06 operates from the exact v0.1.05 state layout and settings reader.
+# v0.1.07 operates from the exact v0.1.05 state layout and settings reader.
 # Extend the instance state for all values the current renderer actually consumes.
 once("test_controller.h",
 "    std::array<int32, 5> layoutColors_{};\n",
@@ -40,10 +40,6 @@ once("test_controller.cpp",
 "const LayoutState layout{layoutValues_, layoutColors_};",
 "const LayoutState layout{layoutValues_, layoutColors_};")
 once("test_controller.cpp",
-"    result = state->write(const_cast<LayoutState*>(&layout), static_cast<int32>(sizeof(layout)), &written);\n"
-"    return result == kResultOk && written == static_cast<int32>(sizeof(layout)) ? kResultOk : kResultFalse;",
-"    return result == kResultOk && written == static_cast<int32>(sizeof(layout)) ? kResultOk : kResultFalse;")
-once("test_controller.cpp",
 "kStateMagic, 4, kHasGeometry | kHasPercussionColor | kHasNoteColors,",
 "kStateMagic, 4, kHasGeometry | kHasPercussionColor | kHasNoteColors,")
 once("test_controller.cpp",
@@ -65,9 +61,9 @@ once("test_controller.cpp",
 "return new TestView(editorWidth_, editorHeight_, percussionColor_, noteColors_, layoutValues_, layoutColors_);",
 "return new TestView(editorWidth_, editorHeight_, percussionColor_, noteColors_, layoutValues_, layoutColors_, extraColors_, extraValues_);")
 # Update version metadata.
-once("CMakeLists.txt","VERSION 0.1.05","VERSION 0.1.06")
-allrep("test_entry.cpp",'"0.1.05"','"0.1.06"')
-once("test_view.cpp",'L"v0.1.05"','L"v0.1.06"')
+once("CMakeLists.txt","VERSION 0.1.05","VERSION 0.1.07")
+allrep("test_entry.cpp",'"0.1.05"','"0.1.07"')
+once("test_view.cpp",'L"v0.1.05"','L"v0.1.07"')
 
 # Add runtime preset state and reload parser. Start from the instance's current Settings,
 # so missing keys are deliberately left untouched.
@@ -152,7 +148,7 @@ footer="""    const int quarter=referenceWidth/4;
     RECT presetRect{quarter*2,footerTop,quarter*3,referenceHeight};
     RECT authorRect{quarter*3,footerTop,referenceWidth-8,referenceHeight};
     DrawTextW(dc,L"MIDIPIXELSVST",-1,&nameRect,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
-    DrawTextW(dc,L"v0.1.06",-1,&versionRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+    DrawTextW(dc,L"v0.1.07",-1,&versionRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
     RECT buttonRect=presetRect; InflateRect(&buttonRect,-5,-5);
     HBRUSH buttonBrush=CreateSolidBrush(RGB(55,65,75)); FillRect(dc,&buttonRect,buttonBrush); DeleteObject(buttonBrush);
     FrameRect(dc,&buttonRect,static_cast<HBRUSH>(GetStockObject(GRAY_BRUSH)));
@@ -218,4 +214,4 @@ once("test_view.cpp",
 "        const int referenceWidth=s.displayRowX")
 # Link comdlg32 for GetOpenFileNameW.
 once("CMakeLists.txt","target_link_libraries(MIDIPIXELSVST PRIVATE sdk)","target_link_libraries(MIDIPIXELSVST PRIVATE sdk comdlg32)")
-print("v0.1.06 patch prepared.")
+print("v0.1.07 patch prepared.")
