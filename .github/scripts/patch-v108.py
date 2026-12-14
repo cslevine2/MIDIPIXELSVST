@@ -60,8 +60,8 @@ cmake.write_text(c.replace("VERSION 0.1.07", "VERSION 0.1.08"), encoding="utf-8"
 
 entry = root / "test_entry.cpp"
 e = entry.read_text(encoding="utf-8")
-if e.count('"0.1.07"') != 1:
-    raise RuntimeError("test_entry version anchor missing or ambiguous")
+if e.count('"0.1.07"') != 2:
+    raise RuntimeError(f"test_entry expected two 0.1.07 version fields, found {e.count(chr(34)+'0.1.07'+chr(34))}")
 entry.write_text(e.replace('"0.1.07"', '"0.1.08"'), encoding="utf-8", newline="")
 
 print("v0.1.08 footer layout and text-only preset hit target applied.")
