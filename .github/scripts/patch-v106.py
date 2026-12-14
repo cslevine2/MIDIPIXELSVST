@@ -42,15 +42,10 @@ once("test_controller.cpp",
 once("test_controller.cpp",
 "    result = state->write(const_cast<LayoutState*>(&layout), static_cast<int32>(sizeof(layout)), &written);\n"
 "    return result == kResultOk && written == static_cast<int32>(sizeof(layout)) ? kResultOk : kResultFalse;",
-"    result = state->write(const_cast<LayoutState*>(&layout), static_cast<int32>(sizeof(layout)), &written);\n"
-"    if (result != kResultOk || written != static_cast<int32>(sizeof(layout))) return kResultFalse;\n"
-"    struct ExtraState { std::array<int32,5> colors; std::array<int32,2> values; };\n"
-"    const ExtraState extra{extraColors_, extraValues_}; written=0;\n"
-"    result=state->write(const_cast<ExtraState*>(&extra),static_cast<int32>(sizeof(extra)),&written);\n"
-"    return result==kResultOk && written==static_cast<int32>(sizeof(extra)) ? kResultOk : kResultFalse;")
+"    return result == kResultOk && written == static_cast<int32>(sizeof(layout)) ? kResultOk : kResultFalse;")
 once("test_controller.cpp",
 "kStateMagic, 4, kHasGeometry | kHasPercussionColor | kHasNoteColors,",
-"kStateMagic, 5, kHasGeometry | kHasPercussionColor | kHasNoteColors,")
+"kStateMagic, 4, kHasGeometry | kHasPercussionColor | kHasNoteColors,")
 once("test_controller.cpp",
 "saved.version != 2 && saved.version != 3 && saved.version != 4)",
 "saved.version != 2 && saved.version != 3 && saved.version != 4 && saved.version != 5)")
@@ -59,13 +54,7 @@ once("test_controller.cpp",
 "    if (saved.version >= 4) {")
 once("test_controller.cpp",
 "    return kResultOk;\n}\n\ntresult PLUGIN_API TestController::initialize",
-"    if (saved.version >= 5) {\n"
-"        struct ExtraState { std::array<int32,5> colors; std::array<int32,2> values; } extra{};\n"
-"        bytesRead=0;\n"
-"        if (state->read(&extra,static_cast<int32>(sizeof(extra)),&bytesRead)==kResultOk && bytesRead==static_cast<int32>(sizeof(extra))) {\n"
-"            extraColors_=extra.colors; extraValues_=extra.values;\n"
-"        }\n"
-"    }\n"
+""
 "    return kResultOk;\n}\n\ntresult PLUGIN_API TestController::initialize")
 once("test_controller.cpp",
 "    layoutColors_ = getIniLayoutColors();\n",
