@@ -1,7 +1,7 @@
-name: Build MIDIPIXELSVST v0.1.07
+name: Build MIDIPIXELSVST v0.1.08
 on:
   push:
-    branches: [v0.1.07]
+    branches: [v0.1.08]
   workflow_dispatch:
 jobs:
   build:
@@ -11,13 +11,14 @@ jobs:
       - name: Extract v0.1.02 package
         shell: pwsh
         run: Expand-Archive -LiteralPath "MIDIPIXELSVST_v0.1.02 Reload.zip" -DestinationPath . -Force
-      - name: Prepare v0.1.07 sources
+      - name: Prepare v0.1.08 sources
         shell: pwsh
         run: |
           $src = "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source"
           $env:MPX_SRC = $src
           python .github/scripts/patch-v105.py
           python .github/scripts/patch-v106.py
+          python .github/scripts/patch-v108.py
       - name: Configure
         shell: pwsh
         run: cmake -S "Program Files/Common Files/VST3/MIDIPIXELSVST.vst3/programme source" -B build -A x64
@@ -31,10 +32,10 @@ jobs:
           $bundle = Get-ChildItem build -Directory -Recurse -Filter "MIDIPIXELSVST.vst3" | Select-Object -First 1
           if (-not $bundle) { throw "Compiled VST3 bundle not found" }
           Copy-Item "$($bundle.FullName)/*" $dest -Recurse -Force
-          Compress-Archive -Path "Program Files" -DestinationPath "MIDIPIXELSVST_v0.1.07.zip" -Force
-          if (-not (Test-Path "MIDIPIXELSVST_v0.1.07.zip")) { throw "Installation ZIP was not created" }
+          Compress-Archive -Path "Program Files" -DestinationPath "MIDIPIXELSVST_v0.1.08.zip" -Force
+          if (-not (Test-Path "MIDIPIXELSVST_v0.1.08.zip")) { throw "Installation ZIP was not created" }
       - uses: actions/upload-artifact@v4
         with:
-          name: MIDIPIXELSVST_v0.1.07
-          path: MIDIPIXELSVST_v0.1.07.zip
+          name: MIDIPIXELSVST_v0.1.08
+          path: MIDIPIXELSVST_v0.1.08.zip
           if-no-files-found: error
