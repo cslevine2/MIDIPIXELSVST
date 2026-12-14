@@ -35,7 +35,7 @@ once("test_view.h",
 "    std::array<int32, 5>& savedLayoutColors_;\n"
 "    std::array<int32, 5>& savedExtraColors_;\n"
 "    std::array<int32, 2>& savedExtraValues_;\n")
-# Increase the state tail version to 5; retain old state stream readers.
+# Keep the v0.1.05 version-4 state stream unchanged; preset loading stays outside serialization.
 once("test_controller.cpp",
 "const LayoutState layout{layoutValues_, layoutColors_};",
 "const LayoutState layout{layoutValues_, layoutColors_};")
