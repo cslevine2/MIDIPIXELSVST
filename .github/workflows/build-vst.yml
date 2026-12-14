@@ -1,4 +1,4 @@
-name: Build MIDIPIXELSVST v0.1.08
+name: Build MIDIPIXELSVST v0.1.08 # SAFE state layout retained
 on:
   push:
     branches: [v0.1.08]
